@@ -1,0 +1,78 @@
+# Architecture Overview
+
+`bpk` is a Go CLI that gives a project a second git repository, the backpocket, sharing the same work tree. It has no daemon, database or git hooks: every command reads the manifest, runs the `git` CLI (and `gh` to create the remote) and exits. Behavior lives in `docs/product-specs/`.
+
+## Project Structure
+
+No code yet. Planned layout:
+
+- `cmd/git-backpocket/`: the `main` package. The binary name makes `git backpocket ...` work; `bpk` is an optional symlink to it.
+- `internal/`: everything else.
+
+What bpk creates in a user's project:
+
+```text
+PROJ/
+|-- .git/
+|   |-- info/exclude       <- managed block
+|   `-- backpocket.git/    <- bare private repo, work tree = PROJ/
+|-- .backpocket.toml       <- manifest, tracked by the backpocket
+|-- .ignore                <- managed block, tracked by the backpocket
+|-- kanban/                <- private, real files
+`-- src/                   <- public
+```
+
+## High-Level System Diagram
+
+```mermaid
+flowchart LR
+  user[User or agent] --> bpk
+  bpk -->|reads, writes| manifest[.backpocket.toml]
+  manifest -->|generates| blocks[Managed blocks: info/exclude, .ignore]
+  blocks -->|hide private paths from| public[Public repo: .git]
+  bpk -->|git CLI| backpocket[Backpocket: .git/backpocket.git]
+  bpk -->|git CLI| public
+  backpocket <-->|pull, push| remote[Private remote]
+  bpk -->|gh CLI, init only| remote
+```
+
+## Core Components
+
+- **Manifest**: the only source of truth for private paths and project settings. Everything derived is regenerated from it.
+- **Managed blocks**: sections between `# BEGIN backpocket` and `# END backpocket`. Written only when the content changes; text outside them is never touched. `.gitignore` is never used.
+- **Git access**: shells out to `git`, not go-git, so user config, credentials, hooks and `includeIf` work as usual. Environment rules: SR-1 in `docs/SECURITY.md`.
+
+### Path resolution
+
+`.git` is a file in submodules and linked worktrees, so `.git/...` in these docs means a path resolved through git:
+
+| Location | Resolved as |
+|---|---|
+| Backpocket | `$(git rev-parse --git-common-dir)/backpocket.git` |
+| Exclude file | `$(git rev-parse --git-path info/exclude)` |
+
+- Do not use `--git-path backpocket.git` for the shared backpocket: in a linked worktree it gives the per-worktree path, reserved for WT-3.
+- git prints these paths relative to the directory it ran in. Make them absolute in Go.
+
+### Git version
+
+Requires git >= 2.30 (TR-1). Newer options to avoid:
+
+| Option | Needs | Use instead |
+|---|---|---|
+| `rev-parse --path-format=absolute` | 2.31 | Resolve in Go |
+| `ls-files --format` | 2.38 | Plain or `--stage` output, with `-z` |
+| `for-each-ref %(ahead-behind:)` | 2.41 | `rev-list --left-right --count` |
+
+### Distribution
+
+One static binary for linux and macOS (amd64, arm64) and windows, released with goreleaser through Homebrew, Scoop and `go install` (TR-2).
+
+## Glossary
+
+- Public repo: the project's normal `.git`.
+- Backpocket: the bare private repo at `.git/backpocket.git`.
+- Manifest: `.backpocket.toml`.
+- Managed block: the part of a file that bpk generates and owns.
+- Private path: a gitignore-syntax pattern listed in the manifest.
+- Dual-tracked: tracked by both repos, which is always a problem (SR-3).

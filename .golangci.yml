@@ -1,0 +1,97 @@
+version: "2"
+
+run:
+  relative-path-mode: gomod
+  timeout: 5m
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false # the default hides every finding after the first on a line
+
+linters:
+  default: standard # errcheck, govet, ineffassign, staticcheck, unused
+  enable:
+    - asciicheck
+    - bodyclose
+    - depguard
+    - errorlint
+    - exhaustive
+    - forbidigo
+    - forcetypeassert
+    - gochecksumtype
+    - gocritic
+    - gomoddirectives
+    - gosec
+    - misspell
+    - modernize
+    - nilerr
+    - noctx
+    - nolintlint
+    - revive
+    - thelper
+    - unparam
+    - usestdlibvars
+    - usetesting
+  settings:
+    depguard:
+      # One rule per module boundary, described in ARCHITECTURE.md. Example:
+      #   exec-only-in-runner:
+      #     files: ["$all", "!**/internal/runner/*.go"]
+      #     deny:
+      #       - pkg: os/exec$
+      #         desc: only internal/runner may start processes
+      rules:
+        no-test-deps-in-production:
+          files: ["$all", "!$test", "!**/internal/testutil/*.go"]
+          deny:
+            - pkg: testing
+              desc: production code may not import test packages
+            - pkg: github.com/google/go-cmp
+              desc: production code may not import test packages
+            - pkg: pgregory.net/rapid
+              desc: production code may not import test packages
+    exhaustive:
+      default-signifies-exhaustive: false
+    forbidigo:
+      analyze-types: true
+      forbid:
+        - pattern: '^testing\.T\.(Skip|Skipf|SkipNow)$'
+          msg: use testutil.RequireExternal; any other skip needs approval
+    gochecksumtype:
+      default-signifies-exhaustive: false
+    gocritic:
+      enabled-tags: [diagnostic, style, performance]
+      disabled-checks:
+        - dupImport
+        - hugeParam
+        - ifElseChain
+        - octalLiteral
+        - paramTypeCombine
+        - unnamedResult
+        - whyNoLint # nolintlint covers it
+    gosec:
+      excludes: [G104] # errcheck covers it
+    govet:
+      enable-all: true
+      disable: [fieldalignment, shadow]
+    nolintlint:
+      allow-unused: false
+      require-explanation: true
+      require-specific: true
+    revive:
+      enable-default-rules: true
+      rules:
+        - name: exported
+          disabled: true
+        - name: package-comments
+          disabled: true
+  exclusions:
+    generated: strict
+    warn-unused: true
+    presets: [common-false-positives, std-error-handling]
+
+formatters:
+  enable: [gofumpt, goimports]
+  exclusions:
+    generated: strict
