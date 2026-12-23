@@ -43,7 +43,7 @@ linters:
       #         desc: only internal/runner may start processes
       rules:
         no-test-deps-in-production:
-          files: ["$all", "!$test", "!**/internal/testutil/*.go"]
+          files: ["$all", "!$test", "!**/internal/testutil/*.go", "!**/internal/bpktest/*.go"]
           deny:
             - pkg: testing
               desc: production code may not import test packages

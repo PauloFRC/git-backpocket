@@ -5,7 +5,7 @@ COVER_MIN ?= 80
 FUZZTIME ?= 1m
 # -test would hide code reached only by its own tests.
 DEADCODE_FLAGS ?=
-DEADCODE_IGNORE := ^internal/testutil/
+DEADCODE_IGNORE := ^internal/(testutil|bpktest)/
 
 GOLANGCI := bin/golangci-lint
 
@@ -37,11 +37,14 @@ lint: $(GOLANGCI)
 # deadcode exits 0 even when it finds dead code.
 dead:
 	@out=$$(go tool deadcode $(DEADCODE_FLAGS) ./...) || exit 1; \
-	out=$$(printf '%s\n' "$$out" | grep -v '$(DEADCODE_IGNORE)'); \
+	out=$$(printf '%s\n' "$$out" | grep -vE '$(DEADCODE_IGNORE)'); \
 	if [ -n "$$out" ]; then printf '%s\n' "$$out"; exit 1; fi
 
+# The floor covers production code only.
 cover:
-	go test -race -shuffle=on -count=1 -covermode=atomic -coverpkg=./... -coverprofile=cover.out ./...
+	@pkgs=$$(go list ./...) || exit 1; \
+	pkgs=$$(printf '%s\n' "$$pkgs" | grep -vE '/internal/(testutil|bpktest)(/|$$)' | paste -sd, -); \
+	set -x; go test -race -shuffle=on -count=1 -covermode=atomic -coverpkg="$$pkgs" -coverprofile=cover.out ./...
 	@go tool cover -func=cover.out | awk -v min=$(COVER_MIN) \
 	  '/^total:/ {sub(/%/, "", $$3); pct = $$3 + 0; found = 1} \
 	   END {if (!found) exit 2; printf "coverage %.1f%% (floor %d%%)\n", pct, min; exit (pct < min)}'

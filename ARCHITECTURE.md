@@ -4,8 +4,9 @@
 
 ## Project Structure
 
-- `cmd/git-backpocket/`: the `main` package, testscript runner and end-to-end scripts in `testdata/script/`. The binary name makes `git backpocket ...` work; `bpk` is an optional symlink to it.
+- `cmd/git-backpocket/`: the `main` package and the end-to-end scripts in `testdata/script/`. The binary name makes `git backpocket ...` work; `bpk` is an optional symlink to it.
 - `internal/app/`: command dispatch and usage text. Other code goes under `internal/`.
+- `internal/bpktest/`: end-to-end harness. It runs the scripts and checks each call for exposed or lost files.
 - `docs/`: product specs and project docs.
 - `.github/workflows/`: CI.
 
@@ -72,7 +73,7 @@ One static binary for linux and macOS (amd64, arm64) and windows, released with 
 
 - `cmd/git-backpocket` only starts the program: it passes the arguments to `internal/app` and exits with the returned code.
 - `internal/` packages never import `cmd/`. Go enforces this, because a `main` package cannot be imported.
-- Only tests import `internal/testutil`. No check enforces this.
+- Only tests import `internal/testutil` and `internal/bpktest`. No check enforces this.
 - Production code never imports test libraries. `depguard` in `.golangci.yml` enforces this; add new boundaries there.
 
 ## Glossary

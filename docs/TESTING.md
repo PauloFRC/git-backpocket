@@ -9,7 +9,15 @@ How tests are run and written.
 - Readability comes first in tests.
 - One behavior per test, named for that behavior and its expected outcome. In an end-to-end script, each commented section covers one behavior.
 - No logic in a test body: no loops, conditionals or computed expected values. Property tests are the exception.
-- Setup, mocks and reusable fixtures live in `internal/testutil/`. The end-to-end harness lives beside its scripts, in `cmd/git-backpocket/`.
+
+## Where test code lives
+
+- Tests: beside the code they test, in `_test.go` files.
+- Helpers used by one package: a `_test.go` file in that package.
+- Fixture files: `testdata/` beside the tests.
+- Mocks and fakes: in the test that uses them.
+- Helpers shared by several packages: an `internal/` package named for what it provides, such as `gittest`. No general `testutil` package.
+- End-to-end harness: `internal/bpktest/`. Its scripts live in `cmd/git-backpocket/testdata/script/`.
 
 ## Regression tests
 
@@ -96,10 +104,10 @@ PATH=/path/to/git/bin:$PATH make validate-go
 
 - Follow the Arrange-Act-Assert (AAA) pattern: arrange the inputs, act once on the code under test, then assert on the result, with a blank line between the three parts.
 - Use `testing`, with `github.com/google/go-cmp` to compare structures. No assertion library.
-- A test that calls a real service starts with `testutil.RequireExternal(t)`, the only allowed skip. Add it with the first such test:
+- A test that calls a real service starts with `externaltest.Require(t)`, the only allowed skip. Add it in `internal/externaltest/` with the first such test:
 
   ```go
-  func RequireExternal(t *testing.T) {
+  func Require(t *testing.T) {
   	t.Helper()
   	if os.Getenv("RUN_EXTERNAL") != "1" {
   		t.Skip("set RUN_EXTERNAL=1 to run") //nolint:forbidigo // the one approved skip
