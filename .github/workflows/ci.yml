@@ -39,7 +39,8 @@ jobs:
           echo "55735021109565721af805af382c45cce73c3cfaa59daad22443d1477d334d19  git-2.30.0.tar.xz" | sha256sum -c -
           tar -xf git-2.30.0.tar.xz
           cd git-2.30.0
-          make -j"$(nproc)" prefix="$prefix" NO_CURL=YesPlease NO_OPENSSL=YesPlease NO_GETTEXT=YesPlease NO_TCLTK=YesPlease NO_PERL=YesPlease NO_PYTHON=YesPlease install
+          # git 2.30 does not compile as C23, the default since GCC 15.
+          make -j"$(nproc)" prefix="$prefix" CC="gcc -std=gnu17" NO_CURL=YesPlease NO_OPENSSL=YesPlease NO_GETTEXT=YesPlease NO_TCLTK=YesPlease NO_PERL=YesPlease NO_PYTHON=YesPlease install
       - name: Install latest git
         if: matrix.git == 'latest'
         run: |
