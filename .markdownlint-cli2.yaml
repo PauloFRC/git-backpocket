@@ -1,5 +1,4 @@
-# Keeps the rules that catch broken or misleading markdown and turns off the style ones.
-# Everything else stays on, so a rule added by a new markdownlint version is reported.
+# Only style rules are turned off.
 gitignore: true
 ignores: ["**/node_modules"]
 config:

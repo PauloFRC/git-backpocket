@@ -30,7 +30,7 @@ A developer adding private files to an existing public project.
 
 ### Private URL rule
 
-Used by `init` and `clone`. Accept any URL form git accepts (`https://`, `ssh://`, `user@host:path`, `file://`, local path). Replace the last path segment with `private_name` from the global config (default `{repo}-private`, where `{repo}` is the public name without `.git`). Keep everything else, and keep a `.git` suffix only if the public URL had one.
+Used by `init` and `clone`. Read the public URL from the value stored in `remote.origin.url`; do not use `git remote get-url`, which applies the user's `insteadOf` rules and can expose a token stored in one of them. Accept any URL form git accepts (`https://`, `ssh://`, `user@host:path`, `file://`, local path). Replace the last path segment with `private_name` from the global config (default `{repo}-private`, where `{repo}` is the public name without `.git`). Keep everything else, and keep a `.git` suffix only if the public URL had one.
 
 | Public URL | Private URL |
 |---|---|

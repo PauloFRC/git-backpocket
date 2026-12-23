@@ -4,21 +4,18 @@ A map: rules for every task here, details in the linked docs. Open a doc when th
 
 ## Project
 
-`bpk` (binary `git-backpocket`) is a Go CLI that keeps private files, such as kanban boards, task notes and agent instructions, at their normal paths inside a public project. It versions them in a second git repo, the backpocket, stored at `.git/backpocket.git` with its own private remote. Private paths are hidden from the public repo through `.git/info/exclude`.
+`bpk` (binary `git-backpocket`) is a Go CLI that keeps private files, such as task notes and agent instructions, at their normal paths inside a public project. It versions them in a second git repo, the backpocket, stored at `.git/backpocket.git` with its own private remote. Private paths are hidden from the public repo through `.git/info/exclude`.
 
 ## Validation
 
-Everything here must pass before a commit. Stage first: the secret scan reads only staged changes.
+Everything here must pass after every iteration and before a commit.
 
 ```bash
-npx --yes markdownlint-cli2@latest "**/*.md"
-betterleaks git --staged --confidence=medium --redact
+make validate   # static checks, tests, Markdown lint, secret scan
+make fix        # applies format and lint fixes
 ```
 
-```bash
-make validate
-make fix
-```
+Run `make validate-slow` (fuzzing, real services, mutation) only before a milestone or when asked.
 
 ## Rules
 
@@ -29,17 +26,21 @@ make fix
 ## Principles
 
 - Enforce invariants mechanically. A rule that matters becomes a lint, test or check.
-- Parse at the boundary. External data is validated into typed structures where it enters.
-- Prefer boring technology. Stable, well-known dependencies are easier to reason about.
 - Hide before staging. A private path is never visible to the public repo, not even briefly.
 - Never lose user files. No silent overwrite, force-push or hard reset.
 
 ## Code style
 
-- Comment only what the code does not make obvious, such as a reason or a constraint. Keep comments short and in plain, direct language.
-- Use only ASCII characters.
-- Follow the [Google Go style guide](https://google.github.io/styleguide/go/). 
+- Follow the [Google Go style guide](https://google.github.io/styleguide/go/).
 - Wrap errors with `%w`. Return an error or log it, never both.
+
+## Writing (comments and docs)
+
+- Comment only what would surprise a reader of the code: a tool's odd behavior, a hidden constraint, a non-obvious contract. Delete comments that restate names, types or control flow.
+- State the surprising fact and stop. The code already shows what is done about it, so leave out "so ...", "because ..." and "which means ...".
+- One comment, one fact, one short line, next to the code it explains. If it needs more, use a better name or extract a function.
+- Example. Bad: "Refuses to replace a file bpk did not write, and lists the conflicts instead." Good: "Never overwrites a file it did not write."
+- TODOs are acceptable for features agreed to be implemented in the future.
 
 ## Prohibited Actions
 
@@ -50,6 +51,7 @@ make fix
 
 - `ARCHITECTURE.md`: code map, components, module boundaries.
 - `docs/product-specs/index.md`: what the product and each feature must do; versions, and what is in scope now.
+- `docs/DEVELOPMENT.md`: how code is written and changed. Read it before changing code.
 - `docs/TESTING.md`: how to run and write tests.
 - `docs/QUALITY.md`: review checklist.
 - `docs/SECURITY.md`: secrets, trust boundaries, data handling.

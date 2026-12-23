@@ -51,6 +51,8 @@ linters:
               desc: production code may not import test packages
             - pkg: pgregory.net/rapid
               desc: production code may not import test packages
+            - pkg: github.com/rogpeppe/go-internal
+              desc: production code may not import test packages
     exhaustive:
       default-signifies-exhaustive: false
     forbidigo:

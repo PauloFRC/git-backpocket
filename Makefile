@@ -1,15 +1,31 @@
 GOLANGCI_VERSION := v2.16.0
 GREMLINS_VERSION := v0.10.0
+MARKDOWNLINT_VERSION := 0.25.0
 COVER_MIN ?= 80
-# Applications: leave empty, so code reached only by its own tests is reported.
-# Libraries: set to -test, because without a main package deadcode has no entry point.
+FUZZTIME ?= 1m
+# -test would hide code reached only by its own tests.
 DEADCODE_FLAGS ?=
+DEADCODE_IGNORE := ^internal/testutil/
 
 GOLANGCI := bin/golangci-lint
 
-.PHONY: validate tidy lint dead cover fix vuln mutate
+.PHONY: validate validate-slow validate-go markdown secrets tidy lint dead cover fix vuln fuzz test-external mutate
 
-validate: tidy lint dead cover
+validate: validate-go markdown secrets
+
+# The checks CI repeats for each git version.
+validate-go: tidy lint dead cover
+
+markdown:
+	npx --yes markdownlint-cli2@$(MARKDOWNLINT_VERSION) "**/*.md"
+
+secrets:
+	@sh scripts/scan-secrets.sh
+
+validate-slow:
+	$(MAKE) fuzz
+	$(MAKE) test-external
+	$(MAKE) mutate
 
 tidy:
 	go mod tidy -diff
@@ -18,11 +34,10 @@ lint: $(GOLANGCI)
 	$(GOLANGCI) config verify
 	$(GOLANGCI) run ./...
 
-# deadcode exits 0 even when it finds dead code, so any output is the failure.
-# internal/testutil is imported only by tests, so main never reaches it.
+# deadcode exits 0 even when it finds dead code.
 dead:
 	@out=$$(go tool deadcode $(DEADCODE_FLAGS) ./...) || exit 1; \
-	out=$$(printf '%s\n' "$$out" | grep -v '^internal/testutil/'); \
+	out=$$(printf '%s\n' "$$out" | grep -v '$(DEADCODE_IGNORE)'); \
 	if [ -n "$$out" ]; then printf '%s\n' "$$out"; exit 1; fi
 
 cover:
@@ -37,10 +52,24 @@ fix: $(GOLANGCI)
 vuln:
 	go tool govulncheck ./...
 
-mutate:
-	go run github.com/go-gremlins/gremlins/cmd/gremlins@$(GREMLINS_VERSION) unleash
+# go test fuzzes only one test per run.
+fuzz:
+	@pkgs=$$(go list ./...) || exit 1; \
+	for pkg in $$pkgs; do \
+	  out=$$(go test -list '^Fuzz' $$pkg) || { printf '%s\n' "$$out"; exit 1; }; \
+	  for name in $$(printf '%s\n' "$$out" | grep '^Fuzz'); do \
+	    go test -run '^$$' -fuzz "^$$name\$$" -fuzztime $(FUZZTIME) $$pkg || exit 1; \
+	  done; \
+	done
 
-# Depends on this file so that changing GOLANGCI_VERSION reinstalls the binary.
+test-external:
+	RUN_EXTERNAL=1 go test -count=1 ./...
+
+# The scripts in cmd/ test internal/ through a separate process.
+mutate:
+	go run github.com/go-gremlins/gremlins/cmd/gremlins@$(GREMLINS_VERSION) unleash --cross-package --coverpkg=./... --test-selection=false
+
+# Reinstalls when GOLANGCI_VERSION changes.
 $(GOLANGCI): Makefile
 	curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/$(GOLANGCI_VERSION)/install.sh | sh -s -- -b bin $(GOLANGCI_VERSION)
 	@touch $@

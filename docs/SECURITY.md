@@ -3,8 +3,8 @@
 ## Secrets
 
 - Never commit `.env` files or any credential.
-- [betterleaks](https://github.com/betterleaks/betterleaks) scans staged changes during validation. Without `--staged` it scans the whole history.
-- Never pass `--validation`: it sends the secrets found to their providers.
+- [betterleaks](https://github.com/betterleaks/betterleaks) (version 2) scans staged, unstaged and untracked files in `make validate`; ignored files are skipped. CI scans the whole history.
+- Never pass `--validate` or `--analyze` to it: they send the secrets found to their providers.
 - Mark a deliberate fake with `betterleaks:allow` on its line. Revoke a real secret that was committed; deleting it is not enough.
 - bpk stores and reads no credentials: `git` and `gh` handle authentication.
 

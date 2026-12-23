@@ -1,0 +1,31 @@
+# The project keeps its GitHub URL as origin.
+mkdir remotes/acme
+exec git init --bare --quiet remotes/acme/project
+cd proj
+exec git init --quiet
+exec git remote add origin https://github.com/acme/project
+exec git config --get remote.origin.url
+stdout '^https://github.com/acme/project$'
+
+# A push reaches the local mock origin.
+exec git add public.txt
+exec git commit --quiet -m first
+exec git push --quiet -u origin main
+exec git --git-dir=$WORK/remotes/acme/project rev-parse --verify refs/heads/main
+
+# A pull brings a commit pushed by another clone.
+cd $WORK
+exec git clone --quiet https://github.com/acme/project other
+cd other
+cp $WORK/second.txt second.txt
+exec git add second.txt
+exec git commit --quiet -m second
+exec git push --quiet
+cd $WORK/proj
+exec git pull --quiet --ff-only
+exec cat second.txt
+stdout '^from second clone$'
+-- proj/public.txt --
+public
+-- second.txt --
+from second clone

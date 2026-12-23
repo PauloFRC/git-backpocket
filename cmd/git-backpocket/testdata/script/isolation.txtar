@@ -1,0 +1,44 @@
+# HOME and XDG_CONFIG_HOME stay inside the work directory.
+exec printenv HOME
+stdout ^${WORK@R}/home$
+exec printenv XDG_CONFIG_HOME
+stdout ^${WORK@R}/xdg$
+
+# Git does not look for a repository above the work directory.
+exec sh -c 'cd "$WORK/.." && pwd -P'
+cp stdout parent
+exec printenv GIT_CEILING_DIRECTORIES
+cmp stdout parent
+
+# Git ignores the system config, never prompts and allows only the file protocol.
+exec printenv GIT_CONFIG_NOSYSTEM
+stdout '^1$'
+exec printenv GIT_TERMINAL_PROMPT
+stdout '^0$'
+exec printenv GIT_ALLOW_PROTOCOL
+stdout '^file$'
+
+# Scripts never reach the developer's gh.
+! exec gh --version
+stderr 'gh is not available in tests'
+
+# Git reads the test identity and settings from the generated .gitconfig.
+exec git config user.name
+stdout '^Test User$'
+exec git config user.email
+stdout '^test@example\.com$'
+exec git config init.defaultBranch
+stdout '^main$'
+exec git config commit.gpgsign
+stdout '^false$'
+
+# Git refuses to reach the network.
+! exec git ls-remote https://example.com/acme/project
+stderr 'transport ''https'' not allowed'
+
+# A repository at $WORK is found from a subdirectory.
+exec git init --quiet
+mkdir sub
+cd sub
+exec git rev-parse --is-inside-work-tree
+stdout '^true$'

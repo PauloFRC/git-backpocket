@@ -15,11 +15,12 @@ Anyone choosing which files of a project are private.
 
 ### add
 
-- **FR-2.1** Append each path to `paths` in the manifest. Store directories as `dir/`, so files created later are covered.
+- **FR-2.1** Append each path to `paths` in the manifest, relative to the project root and with a leading `/`, so `add kanban/` covers only the top-level `kanban/` and not `src/kanban/`. Store directories as `/dir/`, so files created later are covered.
 - **FR-2.2** Regenerate the managed exclude block before staging, so the path is never visible to the public repo.
 - **FR-2.3** If the public repo tracks a matching path, run `git rm --cached` on it and warn that it remains in public history. Suggest history-rewriting tools; never run them.
 - **FR-2.4** Stage the path and the manifest in the backpocket. Do not commit.
 - **FR-2.5** Refuse paths outside the work tree, paths inside `.git/`, and the manifest itself.
+- **FR-2.6** Refuse a path that would stay visible to the public repo because a rule in a public `.gitignore` re-includes it (for example `!kanban/`), since such a rule overrides `.git/info/exclude`. Change nothing and name the file, line and rule.
 
 ### rm
 
@@ -29,9 +30,11 @@ Anyone choosing which files of a project are private.
 ## Acceptance criteria
 
 - After `add kanban/`, a new file in `kanban/` does not appear in public `git status`.
+- After `add kanban/`, a new file in `src/kanban/` still appears in public `git status`, and the backpocket does not track it.
 - Adding a publicly tracked file leaves it on disk, tracked only by the backpocket, with the history warning shown.
 - Each refused path fails without changing the manifest, the index or the exclude file.
 - After `rm`, the file is still on disk.
+- Adding a path re-included by a public `.gitignore` rule fails without changing anything and names the file, line and rule.
 
 ## Out of scope
 

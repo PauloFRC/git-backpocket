@@ -1,0 +1,100 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        git: ["2.30.0", "latest"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Cache git 2.30.0
+        id: cache_git
+        if: matrix.git == '2.30.0'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/git-2.30.0
+          key: git-2.30.0-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.github/workflows/ci.yml') }}
+      - name: Build git 2.30.0
+        if: matrix.git == '2.30.0' && steps.cache_git.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          prefix="$RUNNER_TEMP/git-2.30.0"
+          work="$RUNNER_TEMP/git-2.30.0-src"
+          mkdir -p "$work"
+          cd "$work"
+          curl -fsSLO https://mirrors.edge.kernel.org/pub/software/scm/git/git-2.30.0.tar.xz
+          echo "55735021109565721af805af382c45cce73c3cfaa59daad22443d1477d334d19  git-2.30.0.tar.xz" | sha256sum -c -
+          tar -xf git-2.30.0.tar.xz
+          cd git-2.30.0
+          make -j"$(nproc)" prefix="$prefix" NO_CURL=YesPlease NO_OPENSSL=YesPlease NO_GETTEXT=YesPlease NO_TCLTK=YesPlease NO_PERL=YesPlease NO_PYTHON=YesPlease install
+      - name: Install latest git
+        if: matrix.git == 'latest'
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y software-properties-common
+          sudo add-apt-repository -y ppa:git-core/ppa
+          sudo apt-get update
+          sudo apt-get install -y git
+      - name: Test
+        env:
+          GIT_VERSION: ${{ matrix.git }}
+        run: |
+          set -euo pipefail
+          if [ "$GIT_VERSION" = "2.30.0" ]; then
+            export PATH="$RUNNER_TEMP/git-2.30.0/bin:$PATH"
+          fi
+          git --version
+          if [ "$GIT_VERSION" = "2.30.0" ]; then
+            version="$(git --version)"
+            case "$version" in
+              "git version 2.30.0") ;;
+              *) echo "expected git 2.30.0, got: $version" >&2; exit 1 ;;
+            esac
+          fi
+          make validate-go
+
+  markdownlint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: make markdown
+
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Install betterleaks
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          file=betterleaks_2.0.3_linux_x64.tar.gz
+          curl -fsSLO "https://github.com/betterleaks/betterleaks/releases/download/v2.0.3/$file"
+          echo "08300905d9c526a19712779ba05084a734ed9fdcc633da72a8ec4a708a6ba2ac  $file" | sha256sum -c -
+          tar -xzf "$file" betterleaks
+      - name: Scan the whole history
+        run: '"$RUNNER_TEMP/betterleaks" git . --confidence=medium --redact --no-banner'
+
+  vuln:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - run: make vuln

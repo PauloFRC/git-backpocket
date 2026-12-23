@@ -1,0 +1,37 @@
+# A call without arguments fails and points at the help flag.
+! bpk
+stderr 'no command'
+stderr '--help'
+
+# An unknown command fails and points at the help flag.
+! bpk frobnicate
+stderr 'unknown command "frobnicate"'
+stderr '--help'
+
+# The help flags print usage to stdout and succeed.
+bpk --help
+stdout '^Usage: git-backpocket'
+! stderr .
+bpk -h
+stdout '^Usage: git-backpocket'
+! stderr .
+
+# "git backpocket" without arguments fails and points at the help flag.
+! exec git backpocket
+stderr 'no command'
+stderr '--help'
+
+# "git backpocket" with an unknown command fails and points at the help flag.
+! exec git backpocket frobnicate
+stderr 'unknown command "frobnicate"'
+stderr '--help'
+
+# "git backpocket -h" prints usage; git itself handles --help.
+exec git backpocket -h
+stdout '^Usage: git-backpocket'
+! stderr .
+
+# An unknown command also fails in a repository with no commits.
+exec git init --quiet
+! bpk frobnicate
+stderr 'unknown command "frobnicate"'

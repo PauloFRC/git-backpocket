@@ -1,0 +1,11 @@
+# An https GitHub URL rewrites to the local remotes directory.
+exec git ls-remote --get-url https://github.com/acme/project
+stdout ^file://${WORK@R}/remotes/acme/project$
+
+# An scp-style GitHub URL rewrites to the local remotes directory.
+exec git ls-remote --get-url git@github.com:acme/project
+stdout ^file://${WORK@R}/remotes/acme/project$
+
+# An ssh GitHub URL rewrites to the local remotes directory.
+exec git ls-remote --get-url ssh://git@github.com/acme/project
+stdout ^file://${WORK@R}/remotes/acme/project$
