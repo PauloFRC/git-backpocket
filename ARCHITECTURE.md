@@ -73,8 +73,9 @@ One static binary for linux and macOS (amd64, arm64) and windows, released with 
 
 - `cmd/git-backpocket` only starts the program: it passes the arguments to `internal/app` and exits with the returned code.
 - `internal/` packages never import `cmd/`. Go enforces this, because a `main` package cannot be imported.
-- Only tests import `internal/testutil` and `internal/bpktest`. No check enforces this.
-- Production code never imports test libraries. `depguard` in `.golangci.yml` enforces this; add new boundaries there.
+- Only tests import `internal/bpktest`.
+- Production code never imports test libraries.
+- Add new boundaries with `depguard` in `.golangci.yml`.
 
 ## Glossary
 

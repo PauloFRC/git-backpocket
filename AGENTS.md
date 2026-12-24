@@ -15,7 +15,7 @@ make validate   # static checks, tests, Markdown lint, secret scan
 make fix        # applies format and lint fixes
 ```
 
-Run `make validate-slow` (fuzzing, real services, mutation) only before a milestone or when asked.
+Run `make validate-slow` (`make validate`, then fuzzing, real services, mutation) only before a milestone or when asked.
 
 ## Rules
 

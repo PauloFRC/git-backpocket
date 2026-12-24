@@ -35,15 +35,10 @@ linters:
     - usetesting
   settings:
     depguard:
-      # One rule per module boundary, described in ARCHITECTURE.md. Example:
-      #   exec-only-in-runner:
-      #     files: ["$all", "!**/internal/runner/*.go"]
-      #     deny:
-      #       - pkg: os/exec$
-      #         desc: only internal/runner may start processes
+      # One rule per module boundary, described in ARCHITECTURE.md.
       rules:
         no-test-deps-in-production:
-          files: ["$all", "!$test", "!**/internal/testutil/*.go", "!**/internal/bpktest/*.go"]
+          files: ["$all", "!$test", "!**/internal/bpktest/*.go"]
           deny:
             - pkg: testing
               desc: production code may not import test packages
@@ -53,13 +48,18 @@ linters:
               desc: production code may not import test packages
             - pkg: github.com/rogpeppe/go-internal
               desc: production code may not import test packages
+        bpktest-only-in-tests:
+          files: ["$all", "!$test"]
+          deny:
+            - pkg: github.com/PauloFRC/git-backpocket/internal/bpktest
+              desc: only tests may import the end-to-end harness
     exhaustive:
       default-signifies-exhaustive: false
     forbidigo:
       analyze-types: true
       forbid:
         - pattern: '^testing\.T\.(Skip|Skipf|SkipNow)$'
-          msg: use testutil.RequireExternal; any other skip needs approval
+          msg: use externaltest.Require; any other skip needs approval
     gochecksumtype:
       default-signifies-exhaustive: false
     gocritic:

@@ -19,4 +19,4 @@ What every review checks. Go through it before handoff too.
 
 ## Review: validation
 
-- [ ] `make validate` ran and passed. For a milestone, `make validate-slow` too.
+- [ ] `make validate` ran and passed. For a milestone, `make validate-slow` instead.

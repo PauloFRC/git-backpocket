@@ -29,10 +29,10 @@ How tests are run and written.
 
 | When | Command | Runs |
 | --- | --- | --- |
+| For quick feedback while editing | `make test` | All tests, without the race detector or coverage |
 | After every iteration | `make validate` | Static checks; unit, integration and end-to-end tests with the race detector and coverage floor; Markdown lint; secret scan |
-| Before a milestone | `make validate-slow` | `make fuzz`, `make test-external`, `make mutate` |
+| Before a milestone | `make validate-slow` | `make validate`, then `make fuzz`, `make test-external`, `make mutate` |
 
-- A deterministic local test belongs in `make validate`, end-to-end scripts included. Only fuzzing, mutation and tests that call real services go in `make validate-slow`.
 - `make fuzz` runs each fuzz test for `FUZZTIME` (default `1m`). When it fails, keep the input it writes to `testdata/fuzz/`: `make validate` then replays it.
 - `make mutate` does not fail when mutants survive. Read its report.
 
