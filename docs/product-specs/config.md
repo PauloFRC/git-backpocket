@@ -18,7 +18,7 @@ Developers changing defaults for one project or for all of them.
 
 | File | Holds | Keys |
 |---|---|---|
-| `.backpocket.toml` | Project settings; travels with the backpocket | `paths`, `agent_visible`, `allow_file_symlinks` (worktrees only, default `false`) |
+| `.backpocket.toml` | Project settings; travels with the backpocket | `paths`, `agent_visible` |
 | `~/.config/backpocket/config.toml` | Settings needed across repos or before a backpocket exists | `private_name` (default `"{repo}-private"`), `agent_visible` (default `true`) |
 
 The project value of `agent_visible` overrides the global one.

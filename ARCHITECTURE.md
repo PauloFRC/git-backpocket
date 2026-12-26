@@ -52,8 +52,7 @@ flowchart LR
 | Backpocket | `$(git rev-parse --git-common-dir)/backpocket.git` |
 | Exclude file | `$(git rev-parse --git-path info/exclude)` |
 
-- Do not use `--git-path backpocket.git` for the shared backpocket: in a linked worktree it gives the per-worktree path, reserved for WT-3.
-- git prints these paths relative to the directory it ran in. Make them absolute in Go.
+git prints these paths relative to the directory it ran in. Make them absolute in Go.
 
 ### Git version
 

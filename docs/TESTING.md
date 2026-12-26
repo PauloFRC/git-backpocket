@@ -48,7 +48,7 @@ How tests are run and written.
 ## Integration tests
 
 - Run real git against temporary repos, with a local bare repo as the remote. This is not an external service; GitHub is.
-- Cover every FR and SR in `docs/product-specs/`, including clone conflicts, dual-tracking and worktrees (TR-3).
+- Cover every FR and SR in `docs/product-specs/`, including clone conflicts, dual-tracking and the linked-worktree refusal (TR-3).
 - CI runs them against git 2.30 and the latest release.
 
 ## Writing tests
