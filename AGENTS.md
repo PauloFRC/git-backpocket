@@ -8,14 +8,14 @@ A map: rules for every task here, details in the linked docs. Open a doc when th
 
 ## Validation
 
-Everything here must pass after every iteration and before a commit.
+Run each check at the stage given for it.
 
 ```bash
-make validate   # static checks, tests, Markdown lint, secret scan
-make fix        # applies format and lint fixes
+make validate        # after every iteration and before a commit
+make validate-task   # before review
+make validate-deep   # on demand, slow
+make fix             # fix format and lint
 ```
-
-Run `make validate-slow` (`make validate`, then fuzzing, real services, mutation) only before a milestone or when asked.
 
 ## Rules
 
@@ -33,6 +33,8 @@ Run `make validate-slow` (`make validate`, then fuzzing, real services, mutation
 
 - Follow the [Google Go style guide](https://google.github.io/styleguide/go/).
 - Wrap errors with `%w`. Return an error or log it, never both.
+- When a value can only be one of a fixed list, give it a named type and declare its constants in one block.
+- When each option carries different data, use an interface with an unexported method, marked `//sumtype:decl`.
 
 ## Writing (comments and docs)
 
@@ -45,7 +47,8 @@ Run `make validate-slow` (`make validate`, then fuzzing, real services, mutation
 ## Prohibited Actions
 
 - Do NOT commit or push without explicit approval.
-- Do NOT disable, loosen or bypass a project check (lint rule, type check, test, coverage floor, guardrail), in its config or inline, without explicit approval.
+- Do NOT disable, loosen or bypass a project check (lint rule, type check, test, coverage floor, mutation gate, guardrail), in its config or inline, without explicit approval.
+- Do NOT add `//nolint` or `//nomutant` without explicit approval.
 
 ## Docs
 

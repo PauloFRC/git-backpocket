@@ -54,6 +54,7 @@ linters:
             - pkg: github.com/PauloFRC/git-backpocket/internal/bpktest
               desc: only tests may import the end-to-end harness
     exhaustive:
+      check: [switch, mapliteral]
       default-signifies-exhaustive: false
     forbidigo:
       analyze-types: true

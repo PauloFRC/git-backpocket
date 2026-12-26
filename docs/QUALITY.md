@@ -6,10 +6,13 @@ What every review checks. Go through it before handoff too.
 
 - [ ] Refusals and edge cases are tested, not only the happy path.
 - [ ] No test was removed, skipped or weakened without explicit approval.
+- [ ] Every new test fails when the behavior it names is broken.
+- [ ] A test of a failure checks the error or message.
 
 ## Review: errors and security
 
 - [ ] No secret, token or credential appears in output, logs, error messages or committed files.
+- [ ] Every new `//nolint` or `//nomutant` was approved and explains why the finding is wrong.
 - [ ] No `any` or discarded error (`_ =`) added only to silence the compiler or a linter.
 - [ ] Anything that can be nil is checked before use.
 
@@ -19,4 +22,4 @@ What every review checks. Go through it before handoff too.
 
 ## Review: validation
 
-- [ ] `make validate` ran and passed. For a milestone, `make validate-slow` instead.
+- [ ] Every required check under `## Validation` in AGENTS.md ran and passed.

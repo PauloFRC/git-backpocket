@@ -29,7 +29,7 @@ How code is written and changed.
 - Write the failing test first, then the code that makes it pass.
 - ALWAYS follow for bug fixes and changes to existing behavior. A brand-new feature whose shape is still unclear may get its tests after the code.
 - `docs/TESTING.md` covers how to run and write the tests.
-- Once the implementation is finished, add regression tests.
+- Once the implementation is finished, add regression tests and property tests where `docs/TESTING.md` calls for them.
 
 ## Existing solutions
 

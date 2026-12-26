@@ -25,80 +25,31 @@ How tests are run and written.
 - Do not add a test that only restates an existing one.
 - Confirm each regression test fails when the behavior it guards is broken: break the code temporarily.
 
+## Property tests
+
+- Consider property tests for every complex or sensitive flow, such as hiding private paths, syncing, or anything that could lose user files.
+- Look hard for a good invariant before deciding there is none. Ask what must hold for any input, any starting state and any order of operations. For example: no private path is ever visible to the public repo, a round trip restores the original, or running twice equals running once.
+- Take the property from the spec, not from the code, and name the requirement in the test.
+- Never compute the expected value with production code or a copy of its logic. Check a round trip, an invariant, or the result of an independent tool.
+- Confirm the property fails when the rule it guards is broken: break the code temporarily.
+
 ## Running tests
 
-| When | Command | Runs |
-| --- | --- | --- |
-| For quick feedback while editing | `make test` | All tests, without the race detector or coverage |
-| After every iteration | `make validate` | Static checks; unit, integration and end-to-end tests with the race detector and coverage floor; Markdown lint; secret scan |
-| Before a milestone | `make validate-slow` | `make validate`, then `make fuzz`, `make test-external`, `make mutate` |
+| When | Command |
+| --- | --- |
+| For quick feedback while editing | `make test` |
+| After every iteration | `make validate` |
+| Before review | `make validate-task` |
+| On demand, slow | `make validate-deep` |
 
-- `make fuzz` runs each fuzz test for `FUZZTIME` (default `1m`). When it fails, keep the input it writes to `testdata/fuzz/`: `make validate` then replays it.
-- `make mutate` does not fail when mutants survive. Read its report.
-
-Go has no branch coverage: test both outcomes of a condition even when the floor passes.
+- Tests that call real services run only with `RUN_EXTERNAL=1`, which `make validate-deep` sets.
+- When `make fuzz` fails, keep the input it writes to `testdata/fuzz/`: `make validate` then replays it.
 
 ## Integration tests
 
 - Run real git against temporary repos, with a local bare repo as the remote. This is not an external service; GitHub is.
 - Cover every FR and SR in `docs/product-specs/`, including clone conflicts, dual-tracking and worktrees (TR-3).
 - CI runs them against git 2.30 and the latest release.
-
-## End-to-end scripts
-
-Scripts live in `cmd/git-backpocket/testdata/script/*.txtar` and run `git-backpocket` as a separate process. Run one script and keep its work directory:
-
-```bash
-go test ./cmd/git-backpocket -run TestScript/<name> -v -testwork
-```
-
-Commands:
-
-- `bpk <args>` / `! bpk <args>`: run `git-backpocket` in the script's current directory and apply the checks.
-- `allow exposed <path>...`: allow the next call to expose that private path.
-- `allow lost <path>...`: allow the next call to change or remove that work-tree file, including `.backpocket.toml`.
-- `allow changed`: allow the next failed call to change the snapshot.
-- `allow hint`: allow the next failed call to omit the suggested next command.
-- `allow manifest`: allow the next call to have an unreadable manifest.
-
-Relative paths in `allow exposed` and `allow lost` resolve from the script's current directory when `allow` runs.
-
-Checks after a call:
-
-- `exposed`: no private path is visible to the public repo.
-- `lost`: no work-tree file, backpocket commit or backpocket is lost.
-  - Work-tree files are unchanged.
-  - The manifest may change but not disappear.
-  - Text outside the managed block in `.git/info/exclude` is unchanged.
-  - Every backpocket commit reachable from refs before the call is still reachable from refs or reflogs.
-  - A backpocket that existed before the call still exists.
-- `public`: the public repo is unchanged.
-  - This covers HEAD, refs, config, hooks and non-private index entries.
-  - A `.gitignore` that was added, changed or removed is reported, unless it is private.
-  - After a successful call, the file names in the public `.git` are unchanged too. `backpocket.git` and a new `info/exclude` are ignored.
-- `race`: stderr has no data race warning.
-- `changed`: only on failure; the snapshot and full git common-dir names are unchanged.
-- `hint`: only on failure; stderr has `run "<command>"` where the command starts with `bpk`, `git-backpocket`, `git` or `gh` followed by an argument, with no colon right after the closing quote.
-- `manifest`: the manifest is readable, unless `allow manifest` is set.
-
-The `lost` check excuses a changed or missing file only when all of these hold:
-
-- The file is in the main worktree.
-- The backpocket tracked it before or after the call.
-- The backpocket HEAD commit changed during the call.
-- The file's old executable mode and blob hash appear at that path in backpocket history, including reflogs.
-
-There is no allowance for a race or for lost backpocket history. An allowance applies only to the next `bpk` call; an unused or leftover allowance fails the script.
-
-Errors that need action suggest the next command as `run "<command>"`, for example `run "git-backpocket --help"`. The `git-backpocket:` message prefix does not count.
-
-GitHub URLs (`https://github.com/`, `git@github.com:` and `ssh://git@github.com/`) rewrite with `insteadOf` to local bare repos under `$WORK/remotes/`. Each script writes its own `.gitconfig` inside its temporary directory; the developer's global git config is never written. The default `gh` on PATH fails.
-
-To run the suite on another git version, put its `git` first on PATH:
-
-```bash
-PATH=/path/to/git/bin:$PATH make validate-go
-```
 
 ## Writing tests
 
@@ -115,6 +66,58 @@ PATH=/path/to/git/bin:$PATH make validate-go
   }
   ```
 
-- Use `pgregory.net/rapid` for properties that hold for any input, and native fuzzing for parsers of untrusted input.
+- Use `pgregory.net/rapid` for property tests, named `TestProperty<Rule>`, and native fuzzing for parsers of untrusted input.
 - Test time and goroutines inside `testing/synctest`, never with `time.Sleep`.
-- For a mutant that survives, add the missing assertion or record why it is harmless.
+- An approved mutant exception is written `//nomutant:<type> <reason>`, on the line it applies to. `//nomutant:all` is rejected.
+
+## End-to-end scripts
+
+Each `cmd/git-backpocket/testdata/script/*.txtar` file is one test, run by [testscript](https://pkg.go.dev/github.com/rogpeppe/go-internal/testscript). Commands and assertions come first, then the files to create before they run:
+
+```txtar
+# An unknown command fails and is named in the error.
+cd proj
+exec git init --quiet
+! bpk frobnicate
+stderr 'unknown command "frobnicate"'
+
+-- proj/public.txt --
+public
+```
+
+- Call the CLI with `bpk`, not `exec git-backpocket`.
+- GitHub URLs resolve to local bare repos in `$WORK/remotes/`.
+
+Run one script and keep its work directory:
+
+```bash
+go test ./cmd/git-backpocket -run TestScript/<name> -v -testwork
+```
+
+To test another git version, put it first on PATH: `PATH=/path/to/git/bin:$PATH make validate-go`.
+
+### The oracle
+
+`internal/bpktest/` is a test oracle. It snapshots the project before and after each call, and fails the script on any of these problems:
+
+| Problem | Meaning | Excused by |
+| --- | --- | --- |
+| `exposed` | The public repo can see a private path | `allow exposed <path>...` |
+| `lost` | A work-tree file changed or disappeared, unless the call made a backpocket commit and history holds the old version | `allow lost <path>...` |
+| `lost` | The manifest disappeared, or user text in `.git/info/exclude` changed | `allow lost <path>...` |
+| `lost` | A backpocket or one of its commits disappeared | never |
+| `public` | The public repo changed, other than removing a private path from its index | never |
+| `race` | The race detector reported a data race | never |
+| `manifest` | The manifest cannot be read | `allow manifest` |
+| `changed` | A failed call changed something | `allow changed` |
+| `hint` | A failed call did not suggest a next command as `run "<command>"` | `allow hint` |
+
+`allow` expects a problem from the next `bpk` call only. An allowance that excuses nothing fails the script:
+
+```txtar
+allow lost notes.md
+bpk <args>
+```
+
+Never import production code into `internal/bpktest/`: a bug shared with the oracle goes unnoticed.
+
