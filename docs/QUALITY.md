@@ -9,6 +9,12 @@ What every review checks. Go through it before handoff too.
 - [ ] Every new test fails when the behavior it names is broken.
 - [ ] A test of a failure checks the error or message.
 
+## Review: code structure
+
+- [ ] Existing helpers are reused, not rewritten.
+- [ ] No helper or options struct exists only to satisfy a linter.
+- [ ] No boolean parameter selects between two behaviors.
+
 ## Review: errors and security
 
 - [ ] No secret, token or credential appears in output, logs, error messages or committed files.

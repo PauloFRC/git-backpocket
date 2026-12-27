@@ -16,10 +16,10 @@ func failureProblems(call callResult) []problem {
 	}
 	var problems []problem
 	for _, change := range snapshotChanges(call.before, call.after) {
-		problems = append(problems, problem{text: "changed: " + change, excusedBy: allowChanged})
+		problems = append(problems, problem{text: "changed: " + change, excusedBy: allowChanged()})
 	}
 	if !hasNextCommand(call.stderr) {
-		problems = append(problems, problem{text: "hint: stderr does not name a command to run next", excusedBy: allowHint})
+		problems = append(problems, problem{text: "hint: stderr does not name a command to run next", excusedBy: allowHint()})
 	}
 	return problems
 }

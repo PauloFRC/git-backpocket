@@ -22,15 +22,15 @@ type allowance struct {
 	path string // empty for kinds that take no path
 }
 
-var (
-	allowChanged  = allowance{kind: changedKind}
-	allowHint     = allowance{kind: hintKind}
-	allowManifest = allowance{kind: manifestKind}
-)
-
 func allowExposed(path string) allowance { return allowance{kind: exposedKind, path: path} }
 
 func allowLost(path string) allowance { return allowance{kind: lostKind, path: path} }
+
+func allowChanged() allowance { return allowance{kind: changedKind} }
+
+func allowHint() allowance { return allowance{kind: hintKind} }
+
+func allowManifest() allowance { return allowance{kind: manifestKind} }
 
 func (a allowance) String() string {
 	if a.path == "" {

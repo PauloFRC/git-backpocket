@@ -16,7 +16,7 @@ func exposedProblems(snap *snapshot) ([]problem, error) {
 	for _, worktree := range snap.roots {
 		patterns, err := readManifest(worktree)
 		if err != nil {
-			problems = append(problems, problem{text: fmt.Sprintf("manifest: %v", err), excusedBy: allowManifest})
+			problems = append(problems, problem{text: fmt.Sprintf("manifest: %v", err), excusedBy: allowManifest()})
 		}
 		private, err := privatePaths(snap, worktree, patterns)
 		if err != nil {

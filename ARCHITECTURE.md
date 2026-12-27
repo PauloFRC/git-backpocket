@@ -18,7 +18,7 @@ PROJ/
 |   |-- info/exclude       <- managed block
 |   `-- backpocket.git/    <- bare private repo, work tree = PROJ/
 |-- .backpocket.toml       <- manifest, tracked by the backpocket
-|-- .ignore                <- managed block, tracked by the backpocket
+|-- .ignore                <- managed block, tracked by neither repo
 |-- kanban/                <- private, real files
 `-- src/                   <- public
 ```
@@ -39,7 +39,7 @@ flowchart LR
 
 ## Core Components
 
-- **Manifest**: the only source of truth for private paths and project settings. Everything derived is regenerated from it.
+- **Manifest**: the only source of truth for private paths and project settings. Everything derived is regenerated from it and the global config.
 - **Managed blocks**: sections between `# BEGIN backpocket` and `# END backpocket`. Written only when the content changes; text outside them is never touched. `.gitignore` is never used.
 - **Git access**: shells out to `git`, not go-git, so user config, credentials, hooks and `includeIf` work as usual. Environment rules: SR-1 in `docs/SECURITY.md`.
 
@@ -52,7 +52,7 @@ flowchart LR
 | Backpocket | `$(git rev-parse --git-common-dir)/backpocket.git` |
 | Exclude file | `$(git rev-parse --git-path info/exclude)` |
 
-git prints these paths relative to the directory it ran in. Make them absolute in Go.
+git can print these paths relative to the directory it ran in. Make them absolute in Go, also before comparing them.
 
 ### Git version
 
@@ -63,6 +63,12 @@ Requires git >= 2.30 (TR-1). Newer options to avoid:
 | `rev-parse --path-format=absolute` | 2.31 | Resolve in Go |
 | `ls-files --format` | 2.38 | Plain or `--stage` output, with `-z` |
 | `for-each-ref %(ahead-behind:)` | 2.41 | `rev-list --left-right --count` |
+
+### Git traps
+
+- `git check-ignore -v kanban/` prints nothing when a rule re-includes the directory. Without the trailing `/` it names the rule.
+- git overwrites an ignored file without asking when a checkout, merge or rebase brings a file with the same path.
+- `git clone --bare` sets no fetch refspec, so the clone has no remote-tracking branches.
 
 ### Distribution
 

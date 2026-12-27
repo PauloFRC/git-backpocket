@@ -59,7 +59,7 @@ func TestAllowLostIsUnusedWhenBackpocketSavedTheFile(t *testing.T) {
 func TestAllowChangedExcusesFailedCall(t *testing.T) {
 	f := newFixture(t)
 
-	got := f.fail(failureWithHint, func() { f.write(manifestName, baseManifest+"# changed\n") }, allowChanged)
+	got := f.fail(failureWithHint, func() { f.write(manifestName, baseManifest+"# changed\n") }, allowChanged())
 
 	assertProblems(t, got)
 }
@@ -67,7 +67,7 @@ func TestAllowChangedExcusesFailedCall(t *testing.T) {
 func TestUnusedAllowChangedIsReported(t *testing.T) {
 	f := newFixture(t)
 
-	got := f.fail(failureWithHint, noChange, allowChanged)
+	got := f.fail(failureWithHint, noChange, allowChanged())
 
 	assertProblems(t, got, "allowance: unused changed")
 }
@@ -75,7 +75,7 @@ func TestUnusedAllowChangedIsReported(t *testing.T) {
 func TestAllowHintExcusesMissingHint(t *testing.T) {
 	f := newFixture(t)
 
-	got := f.fail("fatal: from git\n", noChange, allowHint)
+	got := f.fail("fatal: from git\n", noChange, allowHint())
 
 	assertProblems(t, got)
 }
@@ -83,7 +83,7 @@ func TestAllowHintExcusesMissingHint(t *testing.T) {
 func TestUnusedAllowHintIsReported(t *testing.T) {
 	f := newFixture(t)
 
-	got := f.fail(failureWithHint, noChange, allowHint)
+	got := f.fail(failureWithHint, noChange, allowHint())
 
 	assertProblems(t, got, "allowance: unused hint")
 }
@@ -92,7 +92,7 @@ func TestAllowManifestExcusesInvalidManifest(t *testing.T) {
 	f := newFixture(t)
 	f.write(manifestName, unterminatedManifest)
 
-	got := f.succeed(noChange, allowManifest)
+	got := f.succeed(noChange, allowManifest())
 
 	assertProblems(t, got)
 }
@@ -100,7 +100,7 @@ func TestAllowManifestExcusesInvalidManifest(t *testing.T) {
 func TestUnusedAllowManifestIsReported(t *testing.T) {
 	f := newFixture(t)
 
-	got := f.succeed(noChange, allowManifest)
+	got := f.succeed(noChange, allowManifest())
 
 	assertProblems(t, got, "allowance: unused manifest")
 }

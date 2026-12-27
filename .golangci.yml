@@ -14,20 +14,27 @@ linters:
   enable:
     - asciicheck
     - bodyclose
+    - containedctx
     - depguard
+    - dupl
     - errorlint
     - exhaustive
     - forbidigo
     - forcetypeassert
+    - gochecknoglobals
+    - gochecknoinits
     - gochecksumtype
+    - gocognit
     - gocritic
     - gomoddirectives
     - gosec
     - misspell
     - modernize
     - nilerr
+    - nilnil
     - noctx
     - nolintlint
+    - recvcheck
     - revive
     - thelper
     - unparam
@@ -53,6 +60,11 @@ linters:
           deny:
             - pkg: github.com/PauloFRC/git-backpocket/internal/bpktest
               desc: only tests may import the end-to-end harness
+    dupl:
+      threshold: 100
+    errcheck:
+      check-blank: true
+      exclude-functions: [fmt.Fprint, fmt.Fprintf, fmt.Fprintln]
     exhaustive:
       check: [switch, mapliteral]
       default-signifies-exhaustive: false
@@ -61,6 +73,8 @@ linters:
       forbid:
         - pattern: '^testing\.T\.(Skip|Skipf|SkipNow)$'
           msg: use externaltest.Require; any other skip needs approval
+        - pattern: '^fmt\.Print(f|ln)?$'
+          msg: write to the io.Writer passed in
     gochecksumtype:
       default-signifies-exhaustive: false
     gocritic:
@@ -73,11 +87,15 @@ linters:
         - paramTypeCombine
         - unnamedResult
         - whyNoLint # nolintlint covers it
+    gocognit:
+      min-complexity: 14 # five nested blocks score 15
     gosec:
       excludes: [G104] # errcheck covers it
     govet:
       enable-all: true
       disable: [fieldalignment, shadow]
+    nilnil:
+      checked-types: [ptr, iface, func, chan] # a nil map is safe to read
     nolintlint:
       allow-unused: false
       require-explanation: true
@@ -85,6 +103,9 @@ linters:
     revive:
       enable-default-rules: true
       rules:
+        - name: argument-limit
+          arguments: [5]
+        - name: deep-exit
         - name: exported
           disabled: true
         - name: package-comments
@@ -92,7 +113,13 @@ linters:
   exclusions:
     generated: strict
     warn-unused: true
-    presets: [common-false-positives, std-error-handling]
+    presets: [common-false-positives] # std-error-handling hides a discarded os.Remove or Close
+    rules:
+      - path: _test\.go$
+        linters: [dupl]
+      - path: ^internal/bpktest/
+        linters: [revive]
+        text: ^deep-exit
 
 formatters:
   enable: [gofumpt, goimports]
