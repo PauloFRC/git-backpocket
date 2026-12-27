@@ -11,9 +11,17 @@ How code is written and changed.
 ## Code readability
 
 - Code is read more often than it is written. Optimize for the reader.
-- Top-level functions read as domain steps. Keep one level of abstraction per function.
-- Split a function when the sub-problem deserves its own name.
+- A module's public functions and types say what it accomplishes. The code below them says how.
+- A function that coordinates steps names each step and leaves out its details.
+- Extract a function, type or package when callers can use it without reading its body. Keep code that must be read together in one place, even when it is long.
 - Name things with the terms in the `ARCHITECTURE.md` Glossary. Add a term there before introducing a new one.
+
+## Structure by kind of code
+
+- Commands: one top function lists the stages.
+- Algorithms and parsers: a clear entry point over one cohesive body.
+- Glue: group by feature. No layer that only passes calls through.
+- Scripts: steps read top to bottom. Move code into a package once it is reused.
 
 ## Functional style
 

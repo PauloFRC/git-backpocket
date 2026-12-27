@@ -40,7 +40,8 @@ make fix             # fix format and lint
 
 - Comment only what would surprise a reader of the code: a tool's odd behavior, a hidden constraint, a non-obvious contract. Delete comments that restate names, types or control flow.
 - State the surprising fact and stop. The code already shows what is done about it, so leave out "so ...", "because ..." and "which means ...".
-- One comment, one fact, one short line, next to the code it explains. If it needs more, use a better name or extract a function.
+- One comment, one fact, one short line, next to the code it explains. If it needs more, use a better name or extract a function. If the reader would still need the function's body, keep the code inline and comment the reason.
+- Exception: the entry file of a package with several files opens with one sentence on what the package is responsible for.
 - Example. Bad: "Refuses to replace a file bpk did not write, and lists the conflicts instead." Good: "Never overwrites a file it did not write."
 - TODOs are acceptable for features agreed to be implemented in the future.
 
@@ -54,7 +55,7 @@ make fix             # fix format and lint
 
 - `ARCHITECTURE.md`: code map, components, module boundaries.
 - `docs/product-specs/index.md`: what the product and each feature must do; versions, and what is in scope now.
-- `docs/DEVELOPMENT.md`: how code is written and changed. Read it before changing code.
+- `docs/DEVELOPMENT.md`: how to structure and write code. Read it before changing code.
 - `docs/TESTING.md`: how to run and write tests.
 - `docs/QUALITY.md`: review checklist.
 - `docs/SECURITY.md`: secrets, trust boundaries, data handling.

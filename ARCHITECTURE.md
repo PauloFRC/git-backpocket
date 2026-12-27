@@ -76,11 +76,17 @@ One static binary for linux and macOS (amd64, arm64) and windows, released with 
 
 ## Module boundaries
 
-- `cmd/git-backpocket` only starts the program: it passes the arguments to `internal/app` and exits with the returned code.
-- `internal/` packages never import `cmd/`. Go enforces this, because a `main` package cannot be imported.
-- Only tests import `internal/bpktest`.
-- Production code never imports test libraries.
-- Add new boundaries with `depguard` in `.golangci.yml`.
+Production modules, from high level to low level. Each one may import only the modules below it.
+
+1. `cmd/git-backpocket`: only starts the program. It passes the arguments to `internal/app` and exits with the returned code. Go enforces that nothing imports it, because a `main` package cannot be imported.
+2. `internal/app`: exposes `Run`, which takes the arguments and output writers and returns the exit code.
+
+Test code:
+
+- `internal/bpktest`: exposes `Params` and `FailGH` to the end-to-end tests. Only tests import it (`depguard`). It never imports production code (checked in review).
+- Production code never imports test libraries (`depguard`).
+
+List every new module here, and add its boundaries to `depguard` in `.golangci.yml`.
 
 ## Glossary
 
